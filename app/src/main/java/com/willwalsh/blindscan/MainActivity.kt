@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
     private fun openUpdatesIfAsked(intent: android.content.Intent?) {
         if (intent?.getBooleanExtra(com.willwalsh.blindscan.update.Updater.EXTRA_OPEN_UPDATES, false) != true) return
         intent.removeExtra(com.willwalsh.blindscan.update.Updater.EXTRA_OPEN_UPDATES)
+        com.willwalsh.blindscan.update.Updater.notesOpen.value = true
         com.willwalsh.blindscan.update.Updater.openRequested.value = true
     }
 

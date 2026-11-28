@@ -47,7 +47,6 @@ object Updater {
     const val EXTRA_OPEN_UPDATES = "open_updates"
     private const val CHANNEL = "updates"
     private const val NOTIFY_ID = 4711
-    private const val DAY = 24 * 60 * 60 * 1000L
 
     fun configure(context: Context, repo: String, apkName: String, appName: String, version: String, icon: Int, activity: Class<*>) {
         app = context.applicationContext; this.repo = repo; this.apkName = apkName; this.appName = appName
@@ -59,15 +58,30 @@ object Updater {
     private val prefs get() = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
     var automatic: Boolean
         get() = prefs.getBoolean("automatic", true)
-        set(v) { prefs.edit().putBoolean("automatic", v).apply() }
+        set(v) { prefs.edit().putBoolean("automatic", v).apply(); schedule() }
 
-    /** At app start and while it runs: at most once a day, quietly, then a notification if there's something new. */
-    suspend fun checkIfDue() {
-        if (!automatic || System.currentTimeMillis() - prefs.getLong("last_check", 0) < DAY) return
+    /** Showing the release notes of the new version, as their own screen. */
+    val notesOpen = mutableStateOf(false)
+
+    /**
+     * Checks quietly, at app start and every 15 minutes in the background (the shortest Android
+     * allows), and sends a notification the first time a new version shows up.
+     */
+    suspend fun checkQuietly() {
+        if (!automatic) return
         val u = runCatching { find() }.getOrNull() ?: return
-        prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
         available.value = u
         if (prefs.getString("notified", "") != u.version) { notify(u); prefs.edit().putString("notified", u.version).apply() }
+    }
+
+    /** Starts or stops the background checks, following Check for updates automatically. */
+    fun schedule() {
+        val wm = androidx.work.WorkManager.getInstance(app)
+        if (!automatic) { wm.cancelUniqueWork("update-check"); return }
+        val req = androidx.work.PeriodicWorkRequestBuilder<UpdateCheck>(15, java.util.concurrent.TimeUnit.MINUTES)
+            .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+            .build()
+        wm.enqueueUniquePeriodicWork("update-check", androidx.work.ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
     /** The Check for new updates button. */
@@ -206,6 +220,11 @@ object Updater {
 }
 
 /** Android's answer to an install: ask you to confirm, or say what went wrong. */
+/** The background check, run by Android every 15 minutes or so while there's a connection. */
+class UpdateCheck(context: Context, params: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result { runCatching { Updater.checkQuietly() }; return Result.success() }
+}
+
 class InstallResult : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {

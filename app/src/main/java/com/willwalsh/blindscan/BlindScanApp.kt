@@ -81,8 +81,9 @@ class BlindScanApp : Application() {
 
         com.willwalsh.blindscan.update.Updater.configure(this, "giantpos0-oss/BlindScan", "BlindScan.apk", "BlindScan",
             packageManager.getPackageInfo(packageName, 0).versionName ?: "0", android.R.drawable.stat_sys_download_done, MainActivity::class.java)
-        // Once a day, quietly: a notification when a new version is out.
-        appScope.launch { while (true) { runCatching { com.willwalsh.blindscan.update.Updater.checkIfDue() }; delay(3 * 60 * 60 * 1000L) } }
+        // Check now, then every 15 minutes in the background: a notification as soon as a new version is out.
+        com.willwalsh.blindscan.update.Updater.schedule()
+        appScope.launch { runCatching { com.willwalsh.blindscan.update.Updater.checkQuietly() } }
         warmUp()
     }
 

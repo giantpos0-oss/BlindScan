@@ -2,6 +2,11 @@
 
 The newest version is at the top. Each version has its own heading, so you can jump between them with your screen reader's heading navigation.
 
+## Version 0.5.2
+
+- Update notices now come as soon as a new version is out, not once a day: BlindScan checks when it starts and about every 15 minutes in the background, even when it isn't open.
+- Settings, Updates now has a View release notes button, which opens the notes for the new version on their own screen, with Download and install update at the end. Tapping the update notification opens that screen.
+
 ## Version 0.5.1
 
 - In-app updates, like SandFly. Settings now has an Updates group. Check for new updates checks right away, What's new shows the release notes for a new version, and Download and install update installs it, with Android asking you to confirm. Once a day BlindScan also checks by itself and sends a notification when there's a new version; tap it to read what's new and install. You can turn this off with Check for updates automatically. The first time BlindScan opens after this update, Android asks whether BlindScan may send notifications.

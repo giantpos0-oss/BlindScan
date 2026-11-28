@@ -70,9 +70,13 @@ fun SettingsScreen(onUp: () -> Unit) {
         }
         return
     }
-    BackHandler { page = null }
+    val notes = com.willwalsh.blindscan.update.Updater.notesOpen
+    val inNotes = open == SettingsPage.UPDATES && notes.value
+    // From the release notes, up goes back to Updates; otherwise to the list of settings.
+    val goUp: () -> Unit = { if (inNotes) { notes.value = false } else { page = null } }
+    BackHandler { goUp() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        TopBar(open.title, onUp = { page = null })
+        TopBar(if (inNotes) "Release notes" else open.title, onUp = goUp)
         when (open) {
             SettingsPage.UPDATES -> com.willwalsh.blindscan.update.UpdatesSection("BlindScan", com.willwalsh.blindscan.update.Updater.currentVersion)
             SettingsPage.DOCUMENTS -> {
