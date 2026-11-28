@@ -262,6 +262,13 @@ All of these are on to start with, except Scan automatically when ready.
 - With Phone's built-in AI only, if Android hasn't fetched the built-in AI yet, Ask a question offers Get the built-in AI.
 - After a spoken question, listen for the next one. On to start with.
 
+### Updates
+
+- At the top it says which version you have.
+- Check for new updates checks right away. It then says BlindScan is up to date, or that a new version is available.
+- When a new version is available, What's new shows its release notes, and the Download and install update button downloads it. Android then asks you to confirm the install. The first time, Android asks you to allow BlindScan to install apps: turn on Allow from this source, come back, and choose Download and install update again.
+- Check for updates automatically is on to start with. Once a day BlindScan checks by itself, and when there's a new version it sends a notification saying BlindScan and the new version is available. Tap the notification to go straight to Settings, Updates, read what's new, and install it.
+
 ### Problems
 
 This group only appears after BlindScan has closed unexpectedly. Share crash report sends the details to the developer through any app you choose, such as email.
@@ -289,7 +296,7 @@ BlindScan isn't in the Play Store. It's free and open source, and you download i
 
 https://github.com/giantpos0-oss/BlindScan/releases/latest/download/BlindScan.apk
 
-The first time, Android asks you to allow your browser or file manager to install apps. To update, download and install the newest copy the same way. It installs over the old one and keeps your settings.
+The first time, Android asks you to allow your browser or file manager to install apps. After that, BlindScan updates itself: it tells you when there's a new version, and Settings, Updates installs it, as described above. An update installs over the old version and keeps your settings.
 
 BlindScan works on Android 8 and newer.
 

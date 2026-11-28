@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
         reader = Reader(this).also { it.rate = app.settings.speechRate; it.useEngine(app.settings.ttsEngine) }
         val announcer = Announcer(this, reader)
         takeSharedFiles(intent)
+        openUpdatesIfAsked(intent)
+        askForNotifications()
         setContent {
             BlindScanTheme {
                 CompositionLocalProvider(
@@ -94,6 +96,24 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         takeSharedFiles(intent)
+        openUpdatesIfAsked(intent)
+    }
+
+    /** The update notification was tapped: show Settings, Updates, with what's new. */
+    private fun openUpdatesIfAsked(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(com.willwalsh.blindscan.update.Updater.EXTRA_OPEN_UPDATES, false) != true) return
+        intent.removeExtra(com.willwalsh.blindscan.update.Updater.EXTRA_OPEN_UPDATES)
+        com.willwalsh.blindscan.update.Updater.openRequested.value = true
+    }
+
+    /** Once, so update notifications can be shown (Android 13 and later ask for this). */
+    private fun askForNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        val prefs = getSharedPreferences("updates", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_notifications", false)) return
+        prefs.edit().putBoolean("asked_notifications", true).apply()
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
     }
 
     /** A picture or PDF shared to BlindScan, or opened with it, from another app. */
@@ -123,6 +143,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot() {
     var tab by rememberSaveable { androidx.compose.runtime.mutableStateOf(Tab.LIVE) }
+    androidx.compose.runtime.LaunchedEffect(com.willwalsh.blindscan.update.Updater.openRequested.value) {
+        if (com.willwalsh.blindscan.update.Updater.openRequested.value) tab = Tab.SETTINGS
+    }
     val reader = LocalReader.current
     val announcer = LocalAnnouncer.current
     val settings = LocalSettings.current

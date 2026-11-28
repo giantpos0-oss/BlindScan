@@ -42,6 +42,7 @@ private enum class SettingsPage(val title: String) {
     ACCURACY("Accuracy and speed"),
     CAMERA("Camera and positioning"),
     ASK("Ask a question"),
+    UPDATES("Updates"),
     PROBLEMS("Problems"),
 }
 
@@ -52,6 +53,12 @@ fun SettingsScreen(onUp: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val crash = (context.applicationContext as com.willwalsh.blindscan.BlindScanApp).crashFile
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    // The update notification was tapped: go straight to Updates.
+    androidx.compose.runtime.LaunchedEffect(com.willwalsh.blindscan.update.Updater.openRequested.value) {
+        if (com.willwalsh.blindscan.update.Updater.openRequested.value) {
+            page = SettingsPage.UPDATES; com.willwalsh.blindscan.update.Updater.openRequested.value = false
+        }
+    }
     val open = page
     if (open == null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -67,6 +74,7 @@ fun SettingsScreen(onUp: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         TopBar(open.title, onUp = { page = null })
         when (open) {
+            SettingsPage.UPDATES -> com.willwalsh.blindscan.update.UpdatesSection("BlindScan", com.willwalsh.blindscan.BuildConfig.VERSION_NAME)
             SettingsPage.DOCUMENTS -> {
                 Section("Read scanned documents with")
                 VoiceChoice(s.documentVoice) { s.documentVoice = it }
@@ -196,7 +204,7 @@ private fun VoiceChoice(current: Voice, onChange: (Voice) -> Unit) {
 }
 
 @Composable
-private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

@@ -2,6 +2,10 @@
 
 The newest version is at the top. Each version has its own heading, so you can jump between them with your screen reader's heading navigation.
 
+## Version 0.5.1
+
+- In-app updates, like SandFly. Settings now has an Updates group. Check for new updates checks right away, What's new shows the release notes for a new version, and Download and install update installs it, with Android asking you to confirm. Once a day BlindScan also checks by itself and sends a notification when there's a new version; tap it to read what's new and install. You can turn this off with Check for updates automatically. The first time BlindScan opens after this update, Android asks whether BlindScan may send notifications.
+
 ## Version 0.5.0
 
 - Ask a question now answers questions about what the document is about, not just what's written on it, like what a late fee is. Those answers start with "This isn't in the document, but:". Questions about something else entirely aren't answered.
