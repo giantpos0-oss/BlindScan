@@ -74,7 +74,7 @@ fun SettingsScreen(onUp: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         TopBar(open.title, onUp = { page = null })
         when (open) {
-            SettingsPage.UPDATES -> com.willwalsh.blindscan.update.UpdatesSection("BlindScan", com.willwalsh.blindscan.BuildConfig.VERSION_NAME)
+            SettingsPage.UPDATES -> com.willwalsh.blindscan.update.UpdatesSection("BlindScan", com.willwalsh.blindscan.update.Updater.currentVersion)
             SettingsPage.DOCUMENTS -> {
                 Section("Read scanned documents with")
                 VoiceChoice(s.documentVoice) { s.documentVoice = it }

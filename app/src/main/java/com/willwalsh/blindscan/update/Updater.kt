@@ -54,6 +54,8 @@ object Updater {
         current = version; this.icon = icon; this.activity = activity
     }
 
+    val currentVersion: String get() = current
+
     private val prefs get() = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
     var automatic: Boolean
         get() = prefs.getBoolean("automatic", true)
