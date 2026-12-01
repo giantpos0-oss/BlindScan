@@ -179,6 +179,7 @@ object Updater {
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 params.setAppPackageName(app.packageName)
                 val id = pi.createSession(params)
+                try {
                 pi.openSession(id).use { session ->
                     val c = URL(u.apkUrl).openConnection() as HttpURLConnection
                     c.setRequestProperty("User-Agent", "$appName/$current")
@@ -194,9 +195,13 @@ object Updater {
                                 val n = input.read(buf); if (n < 0) break
                                 out.write(buf, 0, n); done += n
                                 if (total > 0) {
+                                    // The status is read out by the screen reader each time it changes,
+                                    // so it moves in steps of 10 percent, not on every bit of the download.
                                     val pct = (done * 100 / total).toInt()
-                                    status.value = "Downloading, $pct percent."
-                                    if (pct >= lastSaid + 25) { lastSaid = pct - pct % 25; if (pct < 100) say("$pct percent.") }
+                                    if (pct >= lastSaid + 10 && pct < 100) {
+                                        lastSaid = pct - pct % 10
+                                        status.value = "Downloading, $lastSaid percent."
+                                    }
                                 }
                             }
                         }
@@ -206,6 +211,11 @@ object Updater {
                     val done2 = PendingIntent.getBroadcast(app, id, Intent(app, InstallResult::class.java),
                         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
                     session.commit(done2.intentSender)
+                }
+                } catch (e: Exception) {
+                    // A download that failed leaves nothing half-installed behind.
+                    runCatching { pi.abandonSession(id) }
+                    throw e
                 }
             }
             status.value = "Downloaded. Confirm the install when Android asks."

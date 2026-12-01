@@ -14,7 +14,7 @@ At the top left of every screen except Live mode is a Navigate up button. On a d
 
 Once you've scanned something, an Ask a question button sits at the bottom right of every screen. See Ask a question, below.
 
-The first time you open Live mode or Scan document, BlindScan asks to use the camera. Press Allow camera, then allow it in the window Android shows you.
+The first time you open Live mode or Scan document, BlindScan asks to use the camera. Press Allow camera, then allow it in the window Android shows you. If you chose Don't allow twice, Android stops asking: the button then says Open app settings. Press it, choose Permissions, then Camera, and choose Allow. When you come back, the camera is ready.
 
 ## The Help tab
 
@@ -25,7 +25,7 @@ At the very top of the Help tab are two buttons:
 
 Below the buttons, the whole user guide is right there in the app, so you can read it even with no connection. Every section title is a heading, so you can jump from section to section with your screen reader's heading navigation.
 
-The browser versions are always the newest. Opening them is done by your browser. BlindScan itself still has no internet access.
+The browser versions are always the newest. Opening them is done by your browser.
 
 ## Live mode
 
@@ -100,6 +100,8 @@ Glossy paper can reflect the phone's light and wash out words. Whenever the ligh
 Turn on the Batch scanning switch on the Scan document tab. The big button becomes Scan page 1, Scan page 2, and so on.
 
 Scan each page in turn. You'll hear "Page 1 captured", "Page 2 captured" and so on, and each page is read in the background while you turn to the next one.
+
+With Scan automatically when ready on, batch scanning waits for you to turn the page before it scans again, so the same page isn't captured twice.
 
 When you're done, press Read pages (it says how many, like Read 3 pages). The pages open as one document, with a heading for each page so you can jump between them. A page with no text on it is left out, and BlindScan tells you so.
 
@@ -231,7 +233,7 @@ Settings are grouped. Choose a group to see its settings, then use Navigate up o
 
 ### Live mode
 
-- Read live mode with: My screen reader, or Android text to speech, with DVR controls (the starting setting).
+- Read live mode with: My screen reader, or Android text to speech, with DVR controls (the starting setting). If you choose My screen reader but no screen reader is running, Android text to speech reads live mode instead, so it's never silent.
 - Best accuracy in live mode (slower): uses the bigger, more accurate reading engine in live mode. Off to start with.
 
 ### Speech
@@ -271,7 +273,7 @@ All of these are on to start with, except Scan automatically when ready.
 
 ### Problems
 
-This group only appears after BlindScan has closed unexpectedly. Share crash report sends the details to the developer through any app you choose, such as email.
+This group only appears after BlindScan has closed unexpectedly. Share crash report sends the details to the developer through any app you choose, such as email. Delete crash report removes it, and this group goes away until it's needed again.
 
 ## Tips for the best results
 
@@ -302,7 +304,7 @@ BlindScan works on Android 8 and newer.
 
 ## Privacy
 
-BlindScan only uses the internet for Ask a question with BlindScan's online AI. When you ask, the text of that document, the photo of a one-page document, and your question are sent to BlindScan's AI service and to OpenAI to answer. BlindScan's service doesn't keep them. Nothing else is sent. Choose Phone's built-in AI only in Settings, Ask a question, to keep everything on the phone (on phones that have it). Pictures are kept only in the app's private storage and are tidied away when you clear a scan. Text, photos and reports leave your phone only when you choose Share, Save, or Share scan for testing yourself.
+BlindScan only uses the internet for Ask a question with BlindScan's online AI, and to check for and download updates. When you ask, the text of that document, the photo of a one-page document, and your question are sent to BlindScan's AI service and to OpenAI to answer. BlindScan's service doesn't keep them. Nothing else is sent. Choose Phone's built-in AI only in Settings, Ask a question, to keep everything on the phone (on phones that have it). Pictures are kept only in the app's private storage and are tidied away when you clear a scan. Text, photos and reports leave your phone only when you choose Share, Save, or Share scan for testing yourself.
 
 ## Licence
 

@@ -97,9 +97,12 @@ fun DocumentScreen(doc: ScannedDocument, onClose: () -> Unit) {
     val share: () -> Unit = {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, doc.text)
+            // Android can't pass a very long text between apps: past that, use Save to device as.
+            putExtra(Intent.EXTRA_TEXT, doc.text.take(100_000))
         }
-        context.startActivity(Intent.createChooser(send, "Share text"))
+        try { context.startActivity(Intent.createChooser(send, "Share text")) }
+        catch (_: Throwable) { say("Couldn't share the text. Try Save to device as instead.") }
+        if (doc.text.length > 100_000) say("The document is very long, so only the first part was shared. Use Save to device as for all of it.")
     }
     val copy: () -> Unit = {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -113,7 +116,12 @@ fun DocumentScreen(doc: ScannedDocument, onClose: () -> Unit) {
         say("Scan page ${doc.pages.size + 1}.")
     }
     val shareForTesting: () -> Unit = {
-        if (!shareScanForTesting(context, app, doc)) say("The photos for this scan are no longer available.")
+        val ok = try { shareScanForTesting(context, app, doc) } catch (_: Throwable) { null }
+        when (ok) {
+            false -> say("The photos for this scan are no longer available.")
+            null -> say("Couldn't share the scan.")
+            else -> {}
+        }
     }
     val newScan: () -> Unit = { reader.clear(); onClose() }
     val discard: () -> Unit = {

@@ -227,6 +227,9 @@ private fun ScanCamera(onUp: () -> Unit) {
     }
     var latest by remember { mutableStateOf<Guidance.Report?>(null) }
     val batch = DocumentStore.batch
+    // Batch scanning with automatic scanning: after a page is captured, wait for the view to change
+    // (the page being turned) before scanning again, so the same page isn't captured over and over.
+    var waitForNewPage by remember { mutableStateOf(false) }
 
     fun say(text: String) = announcer.say(text, view, settings.documentVoice == Voice.SCREEN_READER)
 
@@ -269,6 +272,7 @@ private fun ScanCamera(onUp: () -> Unit) {
         val placeholder = ScannedPage(reading = true)
         DocumentStore.batch = DocumentStore.batch + placeholder
         val n = DocumentStore.batch.size
+        waitForNewPage = true
         status = "Page $n captured. Turn to the next page, or press Read pages."
         say("Page $n captured.")
         readInBackground(app, context, photo,
@@ -350,13 +354,16 @@ private fun ScanCamera(onUp: () -> Unit) {
                         if (report.ready && settings.vibration) vibrate(context, READY_BUZZ)
                     }
                 }
-                if (settings.autoScan && report.ready) {
+                if (!report.ready) waitForNewPage = false
+                if (settings.autoScan && report.ready && !waitForNewPage) {
                     if (readySince == 0L) readySince = System.currentTimeMillis()
                     else if (System.currentTimeMillis() - readySince > 1200) { readySince = 0L; scan() }
                 } else readySince = 0L
             }
         }
         onDispose {
+            // Leaving the camera cancels a Scan and ask that hadn't scanned yet.
+            if (DocumentStore.open == null) AskState.afterScan = false
             VolumeKeys.handler = null
             tilt.stop()
             camera.release()
@@ -426,6 +433,7 @@ private fun ScanCamera(onUp: () -> Unit) {
                     .heightIn(min = 56.dp)
                     .toggleable(value = settings.batchMode, role = Role.Switch, onValueChange = {
                         settings.batchMode = it
+                        if (it) AskState.afterScan = false
                         say(if (it) "Batch scanning on. Scan each page, then press Read pages." else "Batch scanning off.")
                     })
                     .padding(horizontal = 16.dp),

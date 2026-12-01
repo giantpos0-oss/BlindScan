@@ -40,6 +40,9 @@ class CameraHolder(private val context: Context) {
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private var camera: Camera? = null
     private var provider: ProcessCameraProvider? = null
+    private var preview: Preview? = null
+    /** Set once the screen showing this camera has closed: a camera that is still starting up stays off. */
+    @Volatile private var released = false
 
     var torchOn = false
         private set
@@ -73,13 +76,22 @@ class CameraHolder(private val context: Context) {
     fun start(owner: LifecycleOwner, onFrame: (Bitmap) -> Unit) {
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
-            val p = future.get()
-            provider = p
-            val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-            analysis.setAnalyzer(analysisExecutor) { proxy -> handleFrame(proxy, onFrame) }
-            p.unbindAll()
-            camera = p.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture, analysis)
-            if (torchOn) camera?.cameraControl?.enableTorch(true)
+            // You may already have left the screen (switching tabs quickly): don't turn the camera on.
+            if (released) return@addListener
+            try {
+                val p = future.get()
+                provider = p
+                val pv = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                preview = pv
+                analysis.setAnalyzer(analysisExecutor) { proxy -> handleFrame(proxy, onFrame) }
+                p.unbindAll()
+                camera = p.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, pv, imageCapture, analysis)
+                if (torchOn) camera?.cameraControl?.enableTorch(true)
+            } catch (_: Throwable) {
+                // The camera couldn't be opened (another app is using it, or it's restarting).
+                // Taking a picture then reports a problem instead of the app closing.
+                camera = null
+            }
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -98,7 +110,8 @@ class CameraHolder(private val context: Context) {
 
     fun stop() {
         analysis.clearAnalyzer()
-        provider?.unbindAll()
+        // Unbind only this screen's camera uses, so the next screen's camera isn't turned off.
+        runCatching { provider?.unbind(*listOfNotNull(preview, imageCapture, analysis).toTypedArray()) }
         camera = null
     }
 
@@ -109,16 +122,23 @@ class CameraHolder(private val context: Context) {
 
     /** Focuses on the centre of the view (waits up to 1 s), then takes a full-resolution photo. */
     suspend fun capture(): Bitmap {
+        if (camera == null) throw IllegalStateException("The camera isn't open")
         focusCentre()
         return suspendCancellableCoroutine { cont ->
             imageCapture.takePicture(ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
-                    val rotation = image.imageInfo.rotationDegrees
-                    val bmp = try { image.toBitmap() } finally { image.close() }
-                    cont.resume(ImageTensors.rotate(bmp, rotation))
+                    // Always answer, even if turning the photo into a picture fails: otherwise the
+                    // scan would wait for ever and the Scan button would stay greyed out.
+                    try {
+                        val rotation = image.imageInfo.rotationDegrees
+                        val bmp = try { image.toBitmap() } finally { image.close() }
+                        if (cont.isActive) cont.resume(ImageTensors.rotate(bmp, rotation))
+                    } catch (t: Throwable) {
+                        if (cont.isActive) cont.resumeWithException(t)
+                    }
                 }
                 override fun onError(exception: ImageCaptureException) {
-                    cont.resumeWithException(exception)
+                    if (cont.isActive) cont.resumeWithException(exception)
                 }
             })
         }
@@ -139,6 +159,7 @@ class CameraHolder(private val context: Context) {
     }
 
     fun release() {
+        released = true
         stop()
         analysisExecutor.shutdown()
     }

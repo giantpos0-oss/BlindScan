@@ -43,23 +43,52 @@ fun CameraPreview(holder: CameraHolder, modifier: Modifier = Modifier) {
 @Composable
 fun CameraPermissionGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    var granted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        )
+    fun has() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    var granted by remember { mutableStateOf(has()) }
+    // After "Don't allow" twice, Android stops asking: then the button opens BlindScan's app settings.
+    var blocked by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        val activity = context as? android.app.Activity
+        if (!ok && activity != null && !activity.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) blocked = true
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    // Coming back from the app settings with the camera allowed.
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && !granted && has()) granted = true
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     if (granted) {
         content()
     } else {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "BlindScan needs the camera to read print. Pictures never leave your phone: " +
-                    "this app has no internet access at all.",
+                "BlindScan needs the camera to read print. Pictures are read on your phone and never leave it, " +
+                    "except a page you choose to ask BlindScan's online AI about.",
                 fontSize = 20.sp,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
-            BigButton("Allow camera", onClick = { launcher.launch(Manifest.permission.CAMERA) })
+            if (blocked) {
+                Text(
+                    "The camera is turned off for BlindScan. Open app settings, choose Permissions, then Camera, and choose Allow.",
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
+                BigButton("Open app settings", onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:${context.packageName}"))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                })
+            } else {
+                BigButton("Allow camera", onClick = { launcher.launch(Manifest.permission.CAMERA) })
+            }
         }
     }
 }

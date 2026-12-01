@@ -86,6 +86,9 @@ fun AskScreen(doc: ScannedDocument, reader: Reader, announcer: Announcer, onClos
     fun say(t: String) = announcer.say(t, view, useScreenReader)
 
     BackHandler { onClose() }
+    // The questions are answered by a loop started once, so it must always see the newest version
+    // of the document (pages still being read when Ask opened are added as they finish).
+    val currentDoc by androidx.compose.runtime.rememberUpdatedState(doc)
 
     if (AskState.forDocument != doc.id) { AskState.turns.clear(); AskState.forDocument = doc.id }
     val shown = remember(doc.id) { mutableStateListOf<QA>().also { l -> AskState.turns.forEach { t -> l.add(QA(t.question).also { it.answer = t.answer; it.thinking = false }) } } }
@@ -118,7 +121,7 @@ fun AskScreen(doc: ScannedDocument, reader: Reader, announcer: Announcer, onClos
     suspend fun answerOne(qa: QA, spokenQuestion: Boolean) {
         val st = status ?: return
         try {
-            val a = AskEngine.answer(context, st, doc.text, AskState.turns.toList(), qa.question, doc.pages.mapNotNull { it.photo })
+            val a = AskEngine.answer(context, st, currentDoc.text, AskState.turns.toList(), qa.question, currentDoc.pages.mapNotNull { it.photo })
             qa.answer = a.text
             qa.quote = a.quote
             qa.photoNote = a.photoNote

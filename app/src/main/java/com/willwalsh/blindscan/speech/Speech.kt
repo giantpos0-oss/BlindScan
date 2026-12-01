@@ -41,13 +41,16 @@ class Reader(context: Context) {
 
     private var ready = false
     private var pendingPlay = false
+    private var pendingMessage: String? = null
     var rate: Float = 1f
         set(v) { field = v; tts.setSpeechRate(v) }
 
     private val appContext = context.applicationContext
     /** The speech engine in use: a package name, or null for the phone's default (Settings, Text-to-speech). */
     private var enginePackage: String? = null
-    private var tts: TextToSpeech = TextToSpeech(appContext) { status -> onEngineReady(status) }
+    /** Changes each time the engine is replaced, so a late "ready" from the old engine is ignored. */
+    private var engineGeneration = 0
+    private var tts: TextToSpeech = TextToSpeech(appContext) { status -> if (engineGeneration == 0) onEngineReady(status) }
 
     /** The speech engines installed on the phone: package name and the name people know it by. */
     fun engines(): List<Pair<String, String>> =
@@ -63,8 +66,9 @@ class Reader(context: Context) {
         enginePackage = want
         val old = tts
         ready = false
-        tts = if (want == null) TextToSpeech(appContext) { status -> onEngineReady(status) }
-        else TextToSpeech(appContext, { status -> onEngineReady(status) }, want)
+        val generation = ++engineGeneration
+        tts = if (want == null) TextToSpeech(appContext) { status -> if (generation == engineGeneration) onEngineReady(status) }
+        else TextToSpeech(appContext, { status -> if (generation == engineGeneration) onEngineReady(status) }, want)
         tts.setOnUtteranceProgressListener(progress)
         runCatching { old.stop(); old.shutdown() }
     }
@@ -79,6 +83,7 @@ class Reader(context: Context) {
                     .build()
             )
             tts.setSpeechRate(rate)
+            pendingMessage?.let { m -> pendingMessage = null; tts.speak(m, TextToSpeech.QUEUE_FLUSH, Bundle(), "msg-${System.nanoTime()}") }
             if (pendingPlay) { pendingPlay = false; speakCurrent() }
         }
     }
@@ -181,7 +186,8 @@ class Reader(context: Context) {
 
     /** Short one-off message (guidance prompts) that interrupts whatever is playing. */
     fun sayNow(text: String) {
-        if (!ready) return
+        // The speech engine is still starting (just opened, or just changed): say it once it's ready.
+        if (!ready) { pendingMessage = text; return }
         _state.update { it.copy(playing = false) }
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "msg-${System.nanoTime()}")
     }

@@ -2,6 +2,22 @@
 
 The newest version is at the top. Each version has its own heading, so you can jump between them with your screen reader's heading navigation.
 
+## Version 0.5.3
+
+A bug-fix release, from going through every part of the app.
+
+- Ask a question now always answers from every page. Before, if you opened it while pages were still being read (after importing a PDF, for example), answers could come from only the pages that were done at that moment.
+- Live mode is no longer silent when it's set to read with My screen reader but no screen reader is running. Android text to speech reads it instead.
+- Batch scanning with Scan automatically when ready no longer captures the same page again and again. It waits for you to turn the page.
+- Scan and ask no longer stays waiting after you leave the camera or turn on batch scanning, so a later scan isn't sent to Ask a question by surprise.
+- Switching quickly between Live mode and Scan document no longer leaves the camera running in the background or closes the app if the camera is busy. If a picture can't be taken, you hear "Couldn't take the picture. Please try again." instead of the Scan button staying greyed out.
+- If you said Don't allow to the camera twice, the Live mode and Scan document tabs now offer Open app settings, so you can turn the camera on.
+- While an update downloads, your screen reader hears every 10 percent, instead of a constant stream of numbers.
+- Hear a sample in Settings, Speech now uses the speech rate you just set, and is no longer silent right after you change the speech engine.
+- Settings, Problems has a new Delete crash report button.
+- Share text no longer fails on a very long document; the first part is shared and you're told to use Save to device as for all of it. A problem sharing now tells you, instead of doing nothing.
+- A scan shared for testing keeps its report long enough for the app you shared it to to pick it up.
+
 ## Version 0.5.2
 
 - Update notices now come as soon as a new version is out, not once a day: BlindScan checks when it starts and about every 15 minutes in the background, even when it isn't open.
