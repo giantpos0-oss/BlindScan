@@ -75,11 +75,12 @@ fun LiveScreen() {
             scope.launch(Dispatchers.Main) {
                 if (!tracker.active) return@launch
                 shown = newText
-                if (settings.liveVoice == Voice.TEXT_TO_SPEECH) {
+                // Screen reader mode: the text below is a live region, so it is read automatically.
+                // If no screen reader is running, nothing would read it, so speech reads it instead.
+                if (settings.liveVoice == Voice.TEXT_TO_SPEECH || !announcer.screenReaderOn) {
                     reader.rate = settings.speechRate
                     reader.load(newText, autoPlay = true)
                 }
-                // Screen reader mode: the text below is a live region, so it is read automatically.
             }
         }
         onDispose {

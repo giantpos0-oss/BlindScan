@@ -110,7 +110,10 @@ fun SettingsScreen(onUp: () -> Unit) {
                         }
                     }
                 }
-                BigButton("Hear a sample", onClick = { reader.sayNow("This is how BlindScan sounds with this speech engine.") })
+                BigButton("Hear a sample", onClick = {
+                    reader.rate = s.speechRate // the speed set below, not the one from before
+                    reader.sayNow("This is how BlindScan sounds with this speech engine.")
+                })
                 Text(
                     "This is the voice BlindScan uses when it reads with Android text to speech. When it reads with " +
                         "your screen reader, your screen reader's own voice is used.",
@@ -173,7 +176,14 @@ fun SettingsScreen(onUp: () -> Unit) {
                         putExtra(android.content.Intent.EXTRA_SUBJECT, "BlindScan crash report")
                         putExtra(android.content.Intent.EXTRA_TEXT, runCatching { crash.readText() }.getOrDefault("(could not read the report)"))
                     }
-                    context.startActivity(android.content.Intent.createChooser(send, "Share crash report"))
+                    runCatching { context.startActivity(android.content.Intent.createChooser(send, "Share crash report")) }
+                })
+                BigButton("Delete crash report", onClick = {
+                    crash.delete()
+                    page = null
+                    val view = (context as? android.app.Activity)?.window?.decorView
+                    @Suppress("DEPRECATION")
+                    view?.announceForAccessibility("Crash report deleted.")
                 })
             }
         }

@@ -183,7 +183,12 @@ object ScanPhotos {
             d.pages.forEach { p -> p.photo?.let { keep.add(it.name) }; p.altPhoto?.let { keep.add(it.name) } }
         }
         DocumentStore.batch.forEach { p -> p.photo?.let { keep.add(it.name) }; p.altPhoto?.let { keep.add(it.name) } }
-        dir(context).listFiles()?.forEach { if (it.name !in keep) it.delete() }
+        // A test report is kept for an hour, so the app it was shared to has time to pick it up.
+        val now = System.currentTimeMillis()
+        dir(context).listFiles()?.forEach {
+            val recentReport = it.name.startsWith("BlindScan report") && now - it.lastModified() < 3_600_000
+            if (it.name !in keep && !recentReport) it.delete()
+        }
     }
 }
 
